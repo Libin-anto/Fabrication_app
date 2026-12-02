@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..',
 from backend.domain.models import Base
 from backend.infrastructure.database import DATABASE_URL
 target_metadata = Base.metadata
-config.set_main_option('sqlalchemy.url', DATABASE_URL)
+config.set_main_option('sqlalchemy.url', DATABASE_URL.replace('%', '%%'))
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
