@@ -14,9 +14,13 @@ if not DATABASE_URL:
     )
     sys.exit(1)
 
-# Render/Supabase may use the legacy 'postgres://' scheme — normalize it
+# Render/Supabase may use 'postgres://' or specify '+psycopg' (v3) — normalize for psycopg2
 if DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+elif DATABASE_URL.startswith("postgres+psycopg://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres+psycopg://", "postgresql://", 1)
+elif DATABASE_URL.startswith("postgresql+psycopg://"):
+    DATABASE_URL = DATABASE_URL.replace("postgresql+psycopg://", "postgresql://", 1)
 
 # psycopg2 rejects the Supabase PgBouncer query-string parameter
 if "?pgbouncer=true" in DATABASE_URL:
