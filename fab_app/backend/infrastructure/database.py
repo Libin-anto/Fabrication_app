@@ -1,7 +1,8 @@
+import os
 import sys
 from sqlalchemy import create_engine
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker
-import os
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 
@@ -14,18 +15,14 @@ if not DATABASE_URL:
     )
     sys.exit(1)
 
-# Render/Supabase may use 'postgres://' or specify '+psycopg' (v3) — normalize for psycopg2
-if DATABASE_URL.startswith("postgres://"):
-    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
-elif DATABASE_URL.startswith("postgres+psycopg://"):
-    DATABASE_URL = DATABASE_URL.replace("postgres+psycopg://", "postgresql://", 1)
-elif DATABASE_URL.startswith("postgresql+psycopg://"):
-    DATABASE_URL = DATABASE_URL.replace("postgresql+psycopg://", "postgresql://", 1)
-
-# psycopg2 rejects the Supabase PgBouncer query-string parameter
-if "?pgbouncer=true" in DATABASE_URL:
-    DATABASE_URL = DATABASE_URL.replace("?pgbouncer=true", "")
-    DATABASE_URL = DATABASE_URL.replace("&pgbouncer=true", "")
+# Force psycopg2 (from psycopg2-binary) regardless of whether the URL uses
+# 'postgres://', 'postgresql://', or '+psycopg', and strip Supabase's pgbouncer param.
+_url = make_url(DATABASE_URL.strip())
+if _url.drivername in ("postgres", "postgresql", "postgres+psycopg", "postgresql+psycopg"):
+    _url = _url.set(drivername="postgresql+psycopg2")
+if "pgbouncer" in _url.query:
+    _url = _url.difference_update_query(["pgbouncer"])
+DATABASE_URL = _url.render_as_string(hide_password=False)
 
 engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
